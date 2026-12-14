@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>數字相加尋寶遊戲（目標 8 / 9 / 10）</title>
+<style>
+  :root {
+    --yellow: #ffd400;
+    --yellow-deep: #f5b800;
+    --bg: #f4f6f9;
+    --ink: #1f2937;
+    --muted: #6b7280;
+    --red: #e53935;
+    --red-soft: rgba(229, 57, 53, 0.14);
+    --blue: #1e88e5;
+    --blue-soft: rgba(30, 136, 229, 0.14);
+    --green: #16a34a;
+    --card: #ffffff;
+    --radius: 16px;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    padding: 16px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .app-container {
+    width: 100%;
+    max-width: 960px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Header & Controls */
+  .top-bar {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .brand-badge {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: var(--yellow);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 22px;
+    color: #111;
+    box-shadow: inset 0 -2px 0 rgba(0,0,0,0.12);
+  }
+
+  .brand h1 {
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+  }
+
+  .brand p {
+    margin: 2px 0 0;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+
+  .control-groups {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .pill-group {
+    display: inline-flex;
+    background: #eef2f6;
+    padding: 4px;
+    border-radius: 12px;
+    gap: 4px;
+  }
+
+  .pill-btn {
+    border: none;
+    background: transparent;
+    padding: 7px 14px;
+    border-radius: 9px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #475569;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .pill-btn:hover {
+    color: #0f172a;
+  }
+
+  .pill-btn.active {
+    background: #ffffff;
+    color: #111827;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.1);
+  }
+
+  .pill-btn.target-active {
+    background: var(--yellow);
+    color: #111;
+    box-shadow: 0 2px 6px rgba(245, 184, 0, 0.35);
+  }
+
+  /* Status HUD */
+  .hud {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 12px;
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 12px 18px;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+  }
+
+  .hud-left, .hud-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .hud-right {
+    justify-content: flex-end;
+  }
+
+  .stat-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    background: #f8fafc;
+    border: 2px solid transparent;
+    transition: all 0.2s ease;
+  }
+
+  .stat-box.p1-active {
+    border-color: var(--red);
+    background: var(--red-soft);
+  }
+
+  .stat-box.p2-active {
+    border-color: var(--blue);
+    background: var(--blue-soft);
+  }
+
+  .dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .dot.red { background: var(--red); }
+  .dot.blue { background: var(--blue); }
+
+  .stat-label {
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .stat-val {
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sum-indicator {
+    text-align: center;
+    padding: 6px 16px;
+    border-radius: 999px;
+    background: #f1f5f9;
+    font-weight: 800;
+    font-size: 0.98rem;
+    min-width: 170px;
+    transition: background 0.15s, color 0.15s, transform 0.15s;
+  }
+
+  .sum-indicator.match {
+    background: #dcfce7;
+    color: #15803d;
+    transform: scale(1.05);
+  }
+
+  .sum-indicator.over {
+    background: #fee2e2;
+    color: #b91c1c;
+    animation: shake 0.28s ease;
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    75% { transform: translateX(5px); }
+  }
+
+  /* Whiteboard Game Area */
+  .board-frame {
+    position: relative;
+    background: #ffffff;
+    border: 14px solid var(--yellow);
+    border-radius: 14px;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12), inset 0 0 0 1px rgba(0,0,0,0.04);
+    padding: 16px;
+    width: 100%;
+    aspect-ratio: 10 / 8;
+    max-height: 70vh;
+    touch-action: none;
+    overflow: hidden;
+  }
+
+  .grid {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    grid-template-rows: repeat(8, 1fr);
+    width: 100%;
+    height: 100%;
+  }
+
+  .cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(1.3rem, 3.6vw, 2.5rem);
+    font-weight: 700;
+    color: #111827;
+    cursor: pointer;
+    position: relative;
+    border-radius: 12px;
+    transition: transform 0.12s ease, color 0.15s ease;
+  }
+
+  .cell:hover:not(.used):not(.center-cell) {
+    transform: scale(1.12);
+  }
+
+  .cell.selected {
+    transform: scale(1.16);
+    font-weight: 900;
+  }
+
+  .cell.used {
+    cursor: default;
+    color: #374151;
+  }
+
+  .cell.hint-pulse {
+    animation: hintPulse 0.9s ease-in-out 3;
+    background: rgba(255, 212, 0, 0.45);
+    border-radius: 50%;
+  }
+
+  @keyframes hintPulse {
+    0%, 100% { transform: scale(1); background: rgba(255, 212, 0, 0.25); }
+    50% { transform: scale(1.18); background: rgba(255, 212, 0, 0.65); }
+  }
+
+  .center-target {
+    grid-column: 5 / span 2;
+    grid-row: 4 / span 2;
+    background: var(--yellow);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(2.4rem, 7vw, 4.8rem);
+    font-weight: 900;
+    color: #111111;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    z-index: 3;
+    pointer-events: none;
+  }
+
+  /* SVG Overlay for hand-drawn marker loops */
+  .overlay-svg {
+    position: absolute;
+    inset: 16px;
+    width: calc(100% - 32px);
+    height: calc(100% - 32px);
+    z-index: 1;
+    pointer-events: none;
+    overflow: visible;
+  }
+
+  /* Bottom Action Bar */
+  .action-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 12px 18px;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+  }
+
+  .btn-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .btn {
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    color: #1e293b;
+    padding: 9px 15px;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s ease;
+  }
+
+  .btn:hover {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+    transform: translateY(-1px);
+  }
+
+  .btn:active {
+    transform: translateY(0);
+  }
+
+  .btn-primary {
+    background: #111827;
+    color: #ffffff;
+    border-color: #111827;
+  }
+  .btn-primary:hover {
+    background: #1f2937;
+  }
+
+  .btn-yellow {
+    background: var(--yellow);
+    color: #111111;
+    border-color: var(--yellow-deep);
+  }
+  .btn-yellow:hover {
+    background: #ffdf33;
+  }
+
+  .tips {
+    font-size: 0.82rem;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+
+  /* Toast / Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+    padding: 20px;
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .modal {
+    background: #ffffff;
+    border-radius: 20px;
+    padding: 26px;
+    max-width: 400px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+  }
+
+  .modal h2 {
+    margin: 0 0 10px;
+    font-size: 1.5rem;
+  }
+
+  .modal p {
+    margin: 0 0 20px;
+    color: #475569;
+    line-height: 1.6;
+  }
+
+  /* Mobile tweaks */
+  @media (max-width: 680px) {
+    body { padding: 10px; }
+    .board-frame { border-width: 9px; padding: 8px; }
+    .overlay-svg { inset: 8px; width: calc(100% - 16px); height: calc(100% - 16px); }
+    .hud { grid-template-columns: 1fr; text-align: center; gap: 8px; }
+    .hud-left, .hud-right { justify-content: center; }
+    .top-bar { padding: 12px; }
+  }
+
+  /* Print Clean Worksheet Mode */
+  @media print {
+    @page {
+      size: A4 landscape;
+      margin: 10mm;
+    }
+    body {
+      background: #ffffff !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      display: block !important;
+    }
+    .top-bar, .hud, .action-bar, .modal-backdrop {
+      display: none !important;
+    }
+    .app-container {
+      max-width: none !important;
+      width: 100% !important;
+    }
+    .board-frame {
+      box-shadow: none !important;
+      max-height: none !important;
+      width: 100% !important;
+      height: 185mm !important;
+      aspect-ratio: auto !important;
+      border-width: 16px !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    .overlay-svg {
+      display: none !important;
+    }
+    .cell {
+      font-size: 36pt !important;
+      color: #000000 !important;
+    }
+    .center-target {
+      font-size: 72pt !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+  }
+</style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Top Controls -->
+    <div class="top-bar">
+      <div class="brand">
+        <div class="brand-badge" id="brandBadge">8</div>
+        <div>
+          <h1>數字相加尋寶遊戲</h1>
+          <p>圈出相鄰數字（橫、直、斜），總和等於中間目標數！</p>
+        </div>
+      </div>
+
+      <div class="control-groups">
+        <div class="pill-group" role="group" aria-label="目標數字">
+          <button class="pill-btn target-active" data-target="8">目標 8</button>
+          <button class="pill-btn" data-target="9">目標 9</button>
+          <button class="pill-btn" data-target="10">目標 10</button>
+        </div>
+
+        <div class="pill-group" role="group" aria-label="遊戲模式">
+          <button class="pill-btn active" data-mode="single">單人挑戰</button>
+          <button class="pill-btn" data-mode="versus">雙人對戰</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- HUD -->
+    <div class="hud">
+      <div class="hud-left" id="hudLeft"></div>
+      <div class="sum-indicator" id="sumIndicator">拖曳或點選相鄰數字</div>
+      <div class="hud-right" id="hudRight"></div>
+    </div>
+
+    <!-- Whiteboard Grid -->
+    <div class="board-frame" id="boardFrame">
+      <svg class="overlay-svg" id="overlaySvg"></svg>
+      <div class="grid" id="grid"></div>
+    </div>
+
+    <!-- Bottom Action Bar -->
+    <div class="action-bar">
+      <div class="btn-group">
+        <button class="btn btn-primary" id="btnNew">🔄 換新盤面</button>
+        <button class="btn" id="btnHint">💡 提示一組</button>
+        <button class="btn" id="btnUndo">↩️ 復原</button>
+        <button class="btn" id="btnSound">🔊 音效：開</button>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-yellow" id="btnPrint">🖨️ 列印乾淨題目紙</button>
+      </div>
+    </div>
+    <div class="tips">
+      玩法說明：滑鼠或手指直接「拖曳」相鄰的數字連線，或「逐格點擊」皆可（支援上下左右與斜對角）。單一檔案可離線執行，直接傳給親友就能在手機或電腦上打開玩！
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <h2 id="modalTitle">🎉 盤面完成！</h2>
+      <p id="modalBody"></p>
+      <button class="btn btn-primary" id="btnModalNew" style="width:100%; justify-content:center; padding:12px;">再玩一局</button>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const ROWS = 8;
+  const COLS = 10;
+  const CENTER_CELLS = new Set(['3,4', '3,5', '4,4', '4,5']);
+
+  let target = 8;
+  let mode = 'single'; // 'single' | 'versus'
+  let board = []; // 2D array of ints or null (center)
+  let used = [];  // 2D array of booleans
+  let groups = []; // { cells: [{r,c}], player: 1|2, color: string }
+  let currentPath = []; // [{r,c}]
+  let isDragging = false;
+  let pointerMoved = false;
+  let currentPlayer = 1; // 1 = Red, 2 = Blue
+  let scores = { 1: 0, 2: 0 };
+  let soundOn = true;
+  let timerSec = 0;
+  let timerId = null;
+
+  const gridEl = document.getElementById('grid');
+  const svgEl = document.getElementById('overlaySvg');
+  const boardFrameEl = document.getElementById('boardFrame');
+  const sumIndicatorEl = document.getElementById('sumIndicator');
+  const hudLeftEl = document.getElementById('hudLeft');
+  const hudRightEl = document.getElementById('hudRight');
+  const brandBadgeEl = document.getElementById('brandBadge');
+  const modalBackdrop = document.getElementById('modalBackdrop');
+  const modalTitle = document.getElementById('modalTitle');
+  const modalBody = document.getElementById('modalBody');
+
+  // --- Web Audio Synthesizer (zero external assets) ---
+  let audioCtx = null;
+  function getAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+    return audioCtx;
+  }
+
+  function playTone(freq, duration = 0.09, type = 'sine', gainVal = 0.12) {
+    if (!soundOn) return;
+    const ctx = getAudio();
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, ctx.currentTime);
+    gain.gain.setValueAtTime(gainVal, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + duration);
+  }
+
+  function playSelectSound(step) {
+    playTone(360 + Math.min(step, 8) * 55, 0.07, 'triangle', 0.1);
+  }
+
+  function playSuccessSound() {
+    playTone(523.25, 0.12, 'sine', 0.14);
+    setTimeout(() => playTone(659.25, 0.12, 'sine', 0.14), 70);
+    setTimeout(() => playTone(783.99, 0.18, 'sine', 0.14), 140);
+  }
+
+  function playErrorSound() {
+    playTone(190, 0.15, 'sawtooth', 0.08);
+  }
+
+  // --- Helpers ---
+  function keyOf(r, c) { return `${r},${c}`; }
+
+  function isAdjacent(a, b) {
+    const dr = Math.abs(a.r - b.r);
+    const dc = Math.abs(a.c - b.c);
+    return (dr <= 1 && dc <= 1) && !(dr === 0 && dc === 0);
+  }
+
+  function getActiveColor() {
+    if (mode === 'single') return '#e53935';
+    return currentPlayer === 1 ? '#e53935' : '#1e88e5';
+  }
+
+  function formatTime(sec) {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+
+  // --- Board Generation ---
+  function randomDigit(t) {
+    // Balanced weights so 2-3 cell combinations are abundant and fun
+    const maxD = Math.min(9, t);
+    const pool = [];
+    for (let d = 0; d <= maxD; d++) {
+      let weight = 3;
+      if (d === 0) weight = 1;
+      else if (d === maxD && maxD === t) weight = 1;
+      else if (d >= 1 && d <= Math.floor(t * 0.75)) weight = 4;
+      for (let i = 0; i < weight; i++) pool.push(d);
+    }
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  function generateBoard() {
+    board = [];
+    used = [];
+    for (let r = 0; r < ROWS; r++) {
+      const row = [];
+      const uRow = [];
+      for (let c = 0; c < COLS; c++) {
+        if (CENTER_CELLS.has(keyOf(r, c))) {
+          row.push(null);
+          uRow.push(true);
+        } else {
+          row.push(randomDigit(target));
+          uRow.push(false);
+        }
+      }
+      board.push(row);
+      used.push(uRow);
+    }
+  }
+
+  // --- Find a valid move (for Hint & Game Over check) ---
+  function findAvailableMove() {
+    const dirs = [
+      [-1,-1], [-1,0], [-1,1],
+      [0,-1],          [0,1],
+      [1,-1],  [1,0],  [1,1]
+    ];
+
+    // Prefer 2-cell or 3-cell combinations first
+    for (let maxLen = 2; maxLen <= 4; maxLen++) {
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (used[r][c]) continue;
+          const startVal = board[r][c];
+          if (startVal > target) continue;
+
+          const path = [{ r, c }];
+          const visited = new Set([keyOf(r, c)]);
+
+          function dfs(curR, curC, sum) {
+            if (path.length >= 2 && sum === target) return true;
+            if (path.length >= maxLen || sum >= target) return false;
+            for (const [dr, dc] of dirs) {
+              const nr = curR + dr, nc = curC + dc;
+              if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS) continue;
+              if (used[nr][nc]) continue;
+              const k = keyOf(nr, nc);
+              if (visited.has(k)) continue;
+              const nextSum = sum + board[nr][nc];
+              if (nextSum > target) continue;
+              visited.add(k);
+              path.push({ r: nr, c: nc });
+              if (dfs(nr, nc, nextSum)) return true;
+              path.pop();
+              visited.delete(k);
+            }
+            return false;
+          }
+
+          if (dfs(r, c, startVal)) return path;
+        }
+      }
+    }
+    return null;
+  }
+
+  // --- Rendering ---
+  function renderGrid() {
+    gridEl.innerHTML = '';
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (r === 3 && c === 4) {
+          const center = document.createElement('div');
+          center.className = 'center-target';
+          center.textContent = target;
+          gridEl.appendChild(center);
+          continue;
+        }
+        if (CENTER_CELLS.has(keyOf(r, c))) continue;
+
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        cell.dataset.r = r;
+        cell.dataset.c = c;
+        cell.textContent = board[r][c];
+        if (used[r][c]) cell.classList.add('used');
+        gridEl.appendChild(cell);
+      }
+    }
+    renderOverlay();
+  }
+
+  function getCellCenter(r, c) {
+    const rect = svgEl.getBoundingClientRect();
+    const cellW = rect.width / COLS;
+    const cellH = rect.height / ROWS;
+    return {
+      x: (c + 0.5) * cellW,
+      y: (r + 0.5) * cellH,
+      radius: Math.min(cellW, cellH) * 0.42
+    };
+  }
+
+  function createPathSVG(cells, color, isPreview = false) {
+    if (!cells.length) return '';
+    const pts = cells.map(p => getCellCenter(p.r, p.c));
+    const r = pts[0].radius;
+    const strokeW = Math.max(3, r * 0.14);
+
+    if (pts.length === 1) {
+      return `
+        <circle cx="${pts[0].x}" cy="${pts[0].y}" r="${r}"
+          fill="${color}" fill-opacity="${isPreview ? 0.18 : 0.10}"
+          stroke="${color}" stroke-width="${strokeW}"
+          ${isPreview ? 'stroke-dasharray="6 4"' : ''} />
+      `;
+    }
+
+    // Build a smooth capsule-like loop by stroking a thick round path,
+    // then overlaying a slightly thinner inner fill, creating an authentic marker outline!
+    let d = `M ${pts[0].x} ${pts[0].y}`;
+    for (let i = 1; i < pts.length; i++) {
+      d += ` L ${pts[i].x} ${pts[i].y}`;
+    }
+
+    const outerW = r * 1.95;
+    const innerW = Math.max(2, outerW - strokeW * 2);
+
+    // Using SVG mask/filter-free two-pass technique:
+    // Draw outer colored capsule + inner white-tinted capsule for crisp marker loop look
+    if (isPreview) {
+      return `
+        <path d="${d}" fill="none" stroke="${color}" stroke-opacity="0.24"
+          stroke-width="${outerW}" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="${d}" fill="none" stroke="${color}" stroke-opacity="0.85"
+          stroke-width="${strokeW}" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 5" />
+      `;
+    }
+
+    const maskId = `m_${Math.random().toString(36).slice(2, 9)}`;
+    return `
+      <defs>
+        <mask id="${maskId}">
+          <rect x="-100" y="-100" width="3000" height="3000" fill="white" />
+          <path d="${d}" fill="none" stroke="black" stroke-width="${innerW}"
+            stroke-linecap="round" stroke-linejoin="round" />
+        </mask>
+      </defs>
+      <path d="${d}" fill="none" stroke="${color}" stroke-opacity="0.11"
+        stroke-width="${innerW}" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="${d}" fill="none" stroke="${color}" stroke-width="${outerW}"
+        stroke-linecap="round" stroke-linejoin="round" mask="url(#${maskId})" />
+    `;
+  }
+
+  function renderOverlay() {
+    let html = '';
+    for (const g of groups) {
+      html += createPathSVG(g.cells, g.color, false);
+    }
+    if (currentPath.length > 0) {
+      html += createPathSVG(currentPath, getActiveColor(), true);
+    }
+    svgEl.innerHTML = html;
+
+    // Update cell classes
+    const selectedSet = new Set(currentPath.map(p => keyOf(p.r, p.c)));
+    gridEl.querySelectorAll('.cell').forEach(el => {
+      const r = Number(el.dataset.r);
+      const c = Number(el.dataset.c);
+      el.classList.toggle('selected', selectedSet.has(keyOf(r, c)));
+      el.classList.toggle('used', used[r][c]);
+    });
+  }
+
+  function updateHUD() {
+    brandBadgeEl.textContent = target;
+
+    if (mode === 'single') {
+      hudLeftEl.innerHTML = `
+        <div class="stat-box">
+          <span class="dot red"></span>
+          <div>
+            <div class="stat-label">已找到組合</div>
+            <div class="stat-val">${scores[1]} 組</div>
+          </div>
+        </div>
+      `;
+      hudRightEl.innerHTML = `
+        <div class="stat-box">
+          <div>
+            <div class="stat-label">經過時間</div>
+            <div class="stat-val" id="timerVal">${formatTime(timerSec)}</div>
+          </div>
+        </div>
+      `;
+    } else {
+      hudLeftEl.innerHTML = `
+        <div class="stat-box ${currentPlayer === 1 ? 'p1-active' : ''}">
+          <span class="dot red"></span>
+          <div>
+            <div class="stat-label">紅隊 ${currentPlayer === 1 ? '(輪到你)' : ''}</div>
+            <div class="stat-val">${scores[1]} 分</div>
+          </div>
+        </div>
+      `;
+      hudRightEl.innerHTML = `
+        <div class="stat-box ${currentPlayer === 2 ? 'p2-active' : ''}">
+          <span class="dot blue"></span>
+          <div>
+            <div class="stat-label">藍隊 ${currentPlayer === 2 ? '(輪到你)' : ''}</div>
+            <div class="stat-val">${scores[2]} 分</div>
+          </div>
+        </div>
+      `;
+    }
+  }
+
+  function updateSumIndicator(state = 'normal') {
+    sumIndicatorEl.classList.remove('match', 'over');
+    if (currentPath.length === 0) {
+      sumIndicatorEl.textContent = mode === 'versus'
+        ? (currentPlayer === 1 ? '🔴 紅隊回合：圈出總和 ' + target : '🔵 藍隊回合：圈出總和 ' + target)
+        : `拖曳或點選相鄰數字湊出 ${target}`;
+      return;
+    }
+    const vals = currentPath.map(p => board[p.r][p.c]);
+    const sum = vals.reduce((a, b) => a + b, 0);
+    sumIndicatorEl.textContent = `${vals.join(' + ')} = ${sum}`;
+    if (state === 'match' || (sum === target && currentPath.length >= 2)) {
+      sumIndicatorEl.classList.add('match');
+    } else if (state === 'over' || sum > target) {
+      sumIndicatorEl.classList.add('over');
+    }
+  }
+
+  // --- Gameplay Logic ---
+  function commitCurrentPath() {
+    const sum = currentPath.reduce((acc, p) => acc + board[p.r][p.c], 0);
+    if (currentPath.length >= 2 && sum === target) {
+      const color = getActiveColor();
+      groups.push({ cells: [...currentPath], player: currentPlayer, color });
+      for (const p of currentPath) used[p.r][p.c] = true;
+      scores[currentPlayer] += 1;
+      playSuccessSound();
+      if (mode === 'versus') {
+        currentPlayer = currentPlayer === 1 ? 2 : 1;
+      }
+      currentPath = [];
+      updateHUD();
+      updateSumIndicator();
+      renderOverlay();
+      checkGameOver();
+      return true;
+    }
+    return false;
+  }
+
+  function checkGameOver() {
+    const nextMove = findAvailableMove();
+    if (!nextMove) {
+      stopTimer();
+      if (mode === 'single') {
+        modalTitle.textContent = '🎉 挑戰完成！';
+        modalBody.innerHTML = `盤面上已經沒有可湊出 <strong>${target}</strong> 的相鄰組合了！<br>你總共找到了 <strong>${scores[1]} 組</strong>，耗時 <strong>${formatTime(timerSec)}</strong>。`;
+      } else {
+        let winner = '🤝 雙方平手！';
+        if (scores[1] > scores[2]) winner = '🏆 紅隊獲勝！';
+        else if (scores[2] > scores[1]) winner = '🏆 藍隊獲勝！';
+        modalTitle.textContent = winner;
+        modalBody.innerHTML = `盤面已無剩餘組合！<br>🔴 紅隊：<strong>${scores[1]} 分</strong>　vs　🔵 藍隊：<strong>${scores[2]} 分</strong>`;
+      }
+      setTimeout(() => modalBackdrop.classList.add('open'), 350);
+    }
+  }
+
+  function getCellFromPoint(clientX, clientY) {
+    const el = document.elementFromPoint(clientX, clientY);
+    if (!el || !el.classList.contains('cell')) return null;
+    const r = Number(el.dataset.r);
+    const c = Number(el.dataset.c);
+    if (used[r][c]) return null;
+    return { r, c };
+  }
+
+  function addCellToPath(cell) {
+    const idx = currentPath.findIndex(p => p.r === cell.r && p.c === cell.c);
+    if (idx !== -1) {
+      // Backtrack if dragging back to previous cell
+      if (idx === currentPath.length - 2) {
+        currentPath.pop();
+        playSelectSound(currentPath.length);
+        renderOverlay();
+        updateSumIndicator();
+      }
+      return;
+    }
+
+    if (currentPath.length > 0 && !isAdjacent(currentPath[currentPath.length - 1], cell)) {
+      return;
+    }
+
+    currentPath.push(cell);
+    const sum = currentPath.reduce((acc, p) => acc + board[p.r][p.c], 0);
+
+    if (sum > target) {
+      playErrorSound();
+      renderOverlay();
+      updateSumIndicator('over');
+      setTimeout(() => {
+        currentPath = [];
+        isDragging = false;
+        renderOverlay();
+        updateSumIndicator();
+      }, 280);
+      return;
+    }
+
+    playSelectSound(currentPath.length);
+    renderOverlay();
+    updateSumIndicator();
+  }
+
+  // Pointer Events (unified Mouse + Touch)
+  boardFrameEl.addEventListener('pointerdown', (e) => {
+    const cell = getCellFromPoint(e.clientX, e.clientY);
+    if (!cell) {
+      currentPath = [];
+      renderOverlay();
+      updateSumIndicator();
+      return;
+    }
+
+    // If user is in tap-building mode and taps an adjacent cell, continue path
+    if (currentPath.length > 0) {
+      const last = currentPath[currentPath.length - 1];
+      const existingIdx = currentPath.findIndex(p => p.r === cell.r && p.c === cell.c);
+      if (existingIdx !== -1) {
+        if (existingIdx === currentPath.length - 1) {
+          currentPath.pop();
+        } else {
+          currentPath = currentPath.slice(0, existingIdx + 1);
+        }
+        renderOverlay();
+        updateSumIndicator();
+        isDragging = false;
+        return;
+      }
+      if (isAdjacent(last, cell)) {
+        isDragging = true;
+        pointerMoved = false;
+        addCellToPath(cell);
+        // Auto-commit in tap mode if sum reaches target
+        const sum = currentPath.reduce((acc, p) => acc + board[p.r][p.c], 0);
+        if (currentPath.length >= 2 && sum === target) {
+          isDragging = false;
+          commitCurrentPath();
+        }
+        return;
+      }
+    }
+
+    // Otherwise start a fresh path
+    currentPath = [cell];
+    isDragging = true;
+    pointerMoved = false;
+    playSelectSound(1);
+    renderOverlay();
+    updateSumIndicator();
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (!isDragging) return;
+    const cell = getCellFromPoint(e.clientX, e.clientY);
+    if (!cell) return;
+    const last = currentPath[currentPath.length - 1];
+    if (last && (last.r !== cell.r || last.c !== cell.c)) {
+      pointerMoved = true;
+      addCellToPath(cell);
+    }
+  });
+
+  window.addEventListener('pointerup', () => {
+    if (!isDragging) return;
+    isDragging = false;
+    if (currentPath.length >= 2) {
+      const ok = commitCurrentPath();
+      if (!ok && pointerMoved) {
+        // User finished a drag that didn't reach target -> clear
+        playErrorSound();
+        currentPath = [];
+        renderOverlay();
+        updateSumIndicator();
+      }
+    }
+  });
+
+  // --- Timer ---
+  function startTimer() {
+    stopTimer();
+    timerSec = 0;
+    timerId = setInterval(() => {
+      timerSec++;
+      const el = document.getElementById('timerVal');
+      if (el) el.textContent = formatTime(timerSec);
+    }, 1000);
+  }
+
+  function stopTimer() {
+    if (timerId) {
+      clearInterval(timerId);
+      timerId = null;
+    }
+  }
+
+  function resetGame() {
+    modalBackdrop.classList.remove('open');
+    groups = [];
+    currentPath = [];
+    currentPlayer = 1;
+    scores = { 1: 0, 2: 0 };
+    generateBoard();
+    renderGrid();
+    updateHUD();
+    updateSumIndicator();
+    if (mode === 'single') startTimer();
+    else stopTimer();
+  }
+
+  // --- Button Bindings ---
+  document.querySelectorAll('[data-target]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-target]').forEach(b => b.classList.remove('target-active'));
+      btn.classList.add('target-active');
+      target = Number(btn.dataset.target);
+      resetGame();
+    });
+  });
+
+  document.querySelectorAll('[data-mode]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-mode]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      mode = btn.dataset.mode;
+      resetGame();
+    });
+  });
+
+  document.getElementById('btnNew').addEventListener('click', resetGame);
+  document.getElementById('btnModalNew').addEventListener('click', resetGame);
+
+  document.getElementById('btnUndo').addEventListener('click', () => {
+    if (groups.length === 0) return;
+    const last = groups.pop();
+    for (const p of last.cells) used[p.r][p.c] = false;
+    scores[last.player] = Math.max(0, scores[last.player] - 1);
+    if (mode === 'versus') currentPlayer = last.player;
+    currentPath = [];
+    updateHUD();
+    updateSumIndicator();
+    renderOverlay();
+  });
+
+  document.getElementById('btnHint').addEventListener('click', () => {
+    const move = findAvailableMove();
+    if (!move) {
+      checkGameOver();
+      return;
+    }
+    const set = new Set(move.map(p => keyOf(p.r, p.c)));
+    gridEl.querySelectorAll('.cell').forEach(el => {
+      const k = keyOf(el.dataset.r, el.dataset.c);
+      if (set.has(k)) {
+        el.classList.remove('hint-pulse');
+        void el.offsetWidth;
+        el.classList.add('hint-pulse');
+      }
+    });
+    playSelectSound(3);
+  });
+
+  const btnSound = document.getElementById('btnSound');
+  btnSound.addEventListener('click', () => {
+    soundOn = !soundOn;
+    btnSound.textContent = soundOn ? '🔊 音效：開' : '🔇 音效：關';
+  });
+
+  document.getElementById('btnPrint').addEventListener('click', () => {
+    window.print();
+  });
+
+  window.addEventListener('resize', renderOverlay);
+
+  // Init
+  resetGame();
+})();
+</script>
+</body>
+</html>
